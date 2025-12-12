@@ -1,8 +1,24 @@
+using System.Data;
+using System.Security;
 using MySqlConnector;
 
 namespace DesafioFundamentos.Models
 {
-    public class Estacionamento
+    public class ConexaoBanco
+    {
+        string connectionString = "Server=127.0.0.1;Port=3306;Database=estacionamento;Uid=root;Pwd=@@Banco321!;";
+
+        public MySqlConnection GetConnection()
+        {
+
+            using var connection = new MySqlConnection(connectionString);
+            connection.Open();
+            return connection;
+        }
+
+    }
+    public class Estacionamento : ConexaoBanco
+
     {
         private decimal precoInicial = 0;
         private decimal precoPorHora = 0;
@@ -16,17 +32,14 @@ namespace DesafioFundamentos.Models
             this.precoPorHora = precoPorHora;
             this.placa = placa;
         }
-
+        ConexaoBanco connection = new ConexaoBanco();
+        
         public void AdicionarVeiculo()
         {
-            string connectionString = "Server=127.0.0.1;Port=3306;Database=estacionamento;Uid=root;Pwd=@@Banco321!;";
 
-
-            using var connection = new MySqlConnection(connectionString);
-            connection.Open();
             DateTime date = DateTime.Now;
             string valorTotal = "";
-
+            using var conexao = connection.GetConnection();
 
             // TODO: Pedir para o usuário digitar uma placa (ReadLine) e adicionar na lista "veiculos"
             // *IMPLEMENTE AQUI*
@@ -37,7 +50,7 @@ namespace DesafioFundamentos.Models
 
             string sql = "INSERT INTO veiculos (dataCadastro, placa, valorTotal) VALUES (@data, @placa, @valor)";
 
-            using var cmd = new MySqlCommand(sql, connection);
+            using var cmd = new MySqlCommand(sql, conexao);
             cmd.Parameters.AddWithValue("@data", date);
             cmd.Parameters.AddWithValue("@placa", placa);
             cmd.Parameters.AddWithValue("@valor", valorTotal);
@@ -51,11 +64,7 @@ namespace DesafioFundamentos.Models
 
         public void RemoverVeiculo()
         {
-            string connectionString = "Server=127.0.0.1;Port=3306;Database=estacionamento;Uid=root;Pwd=@@Banco321!;";
-
-            using var connection = new MySqlConnection(connectionString);
-            connection.Open();
-
+            using var conexao = connection.GetConnection();
             Console.WriteLine("Digite a placa do veículo para remover:");
 
             // Pedir para o usuário digitar a placa e armazenar na variável placa
@@ -63,7 +72,7 @@ namespace DesafioFundamentos.Models
             string placa = Console.ReadLine().ToUpper();
 
             string sql = "SELECT placa FROM veiculos WHERE placa = @placa";
-            using var cmd = new MySqlCommand(sql, connection);
+            using var cmd = new MySqlCommand(sql, conexao);
             cmd.Parameters.AddWithValue("@placa", placa);
 
             var resultado = cmd.ExecuteScalar();
@@ -76,38 +85,35 @@ namespace DesafioFundamentos.Models
                 return;
             }
 
-                Console.WriteLine("Digite a quantidade de horas que o veículo permaneceu estacionado:");
-                int horas = Convert.ToInt32(Console.ReadLine());
+            Console.WriteLine("Digite a quantidade de horas que o veículo permaneceu estacionado:");
+            int horas = Convert.ToInt32(Console.ReadLine());
 
 
-                // TODO: Pedir para o usuário digitar a quantidade de horas que o veículo permaneceu estacionado,
-                // TODO: Realizar o seguinte cálculo: "precoInicial + precoPorHora * horas" para a variável valorTotal                
-                // *IMPLEMENTE AQUI*
-                decimal valorTotal = (this.precoInicial + this.precoPorHora) * horas;
+            // TODO: Pedir para o usuário digitar a quantidade de horas que o veículo permaneceu estacionado,
+            // TODO: Realizar o seguinte cálculo: "precoInicial + precoPorHora * horas" para a variável valorTotal                
+            // *IMPLEMENTE AQUI*
+            decimal valorTotal = (this.precoInicial + this.precoPorHora) * horas;
 
 
-                // TODO: Remover a placa digitada da lista de veículos
-                // *IMPLEMENTE AQUI*
-                veiculos.Remove(placa);
+            // TODO: Remover a placa digitada da lista de veículos
+            // *IMPLEMENTE AQUI*
+            veiculos.Remove(placa);
 
-                string remocaoPlaca = "DELETE FROM veiculos WHERE placa = @placa";
-                using var deleteCmd = new MySqlCommand(remocaoPlaca, connection);
-                deleteCmd.Parameters.AddWithValue("@placa", placa);
-                deleteCmd.ExecuteNonQuery();
+            string remocaoPlaca = "DELETE FROM veiculos WHERE placa = @placa";
+            using var deleteCmd = new MySqlCommand(remocaoPlaca, conexao);
+            deleteCmd.Parameters.AddWithValue("@placa", placa);
+            deleteCmd.ExecuteNonQuery();
 
-                Console.WriteLine($"O veículo {placa} foi removido e o preço total foi de: R$ {valorTotal}");
-            
-    
+            Console.WriteLine($"O veículo {placa} foi removido e o preço total foi de: R$ {valorTotal}");
+
+
         }
 
         public void ListarVeiculos()
         {
-            string connectionString = "Server=127.0.0.1;Port=3306;Database=estacionamento;Uid=root;Pwd=@@Banco321!;";
-
-            using var connection = new MySqlConnection(connectionString);
-            connection.Open();
+            using var conexao = connection.GetConnection();
             string sql = "SELECT placa FROM veiculos";
-            using var cmd = new MySqlCommand(sql, connection);
+            using var cmd = new MySqlCommand(sql, conexao);
 
             using var reader = cmd.ExecuteReader();
 
@@ -130,3 +136,5 @@ namespace DesafioFundamentos.Models
         }
     }
 }
+
+
